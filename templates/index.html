@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Redundancy Removal</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --accent: #70e5d1;
+      --muted: #a5b4cc;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      overflow-x: hidden;
+      background: #080e20;
+      color: #f1f5ff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .orb {
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .35;
+      pointer-events: none;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+    .orb.one { background: #6246ff; top: -130px; left: -80px; }
+    .orb.two {
+      background: #00bca7;
+      bottom: -130px;
+      right: -70px;
+      animation-delay: -5s;
+    }
+    @keyframes drift {
+      to { transform: translate(45px, 55px) scale(1.15); }
+    }
+    .card {
+      position: relative;
+      width: min(100%, 460px);
+      padding: clamp(24px, 6vw, 40px);
+      border: 1px solid rgba(185, 204, 255, .2);
+      border-radius: 26px;
+      background: rgba(18, 27, 48, .88);
+      box-shadow: 0 25px 80px #0006;
+      backdrop-filter: blur(18px);
+      animation: enter .6s ease-out both;
+    }
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #6e58ff, #16bfa8);
+      box-shadow: 0 8px 25px #4c67ff40;
+      font-size: 26px;
+    }
+    .eyebrow {
+      margin: 22px 0 8px;
+      color: var(--accent);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.25rem); line-height: 1.15; }
+    .sub { color: var(--muted); line-height: 1.55; margin: 12px 0 26px; }
+    .field { display: block; margin-bottom: 16px; }
+    .field span { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 7px; }
+    input {
+      width: 100%;
+      padding: 13px 15px;
+      border: 1px solid #34425c;
+      border-radius: 12px;
+      background: #0c1528;
+      color: #fff;
+      font: inherit;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input::placeholder { color: #8493ab; }
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px #70e5d125;
+    }
+    button {
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      border: 0;
+      border-radius: 12px;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .primary {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 15px;
+      color: #071a26;
+      background: linear-gradient(110deg, #70e5d1, #7faaff);
+      box-shadow: 0 8px 24px #70e5d12b;
+    }
+    .primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 35%, #ffffff80 50%, transparent 65%);
+      transform: translateX(-110%);
+      transition: transform .5s;
+      pointer-events: none;
+    }
+    .primary:hover::after { transform: translateX(110%); }
+    button:hover { transform: translateY(-2px); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+    button:disabled { opacity: .65; cursor: wait; }
+    #out:not(:empty) {
+      margin: 18px 0 0;
+      padding: 12px;
+      border: 1px solid #34425c;
+      border-radius: 10px;
+      color: #cbd9ed;
+      line-height: 1.5;
+    }
+    #review {
+      margin-top: 10px;
+      width: 100%;
+      padding: 12px;
+      background: #263651;
+      color: #e7efff;
+    }
+    .cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 30px;
+      height: 30px;
+      border: 1px solid #70e5d1aa;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transition: width .15s, height .15s, opacity .15s;
+    }
+    .cursor.active { width: 42px; height: 42px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .cursor { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb one" aria-hidden="true"></div>
+  <div class="orb two" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <main class="card">
+    <div class="mark" aria-hidden="true">◈</div>
+    <p class="eyebrow">CodeAlpha · Cloud Computing</p>
+    <h1>Data Redundancy Removal</h1>
+    <p class="sub">Add a record and review potential duplicates before saving.</p>
+
+    <form id="f">
+      <label class="field">
+        <span>Full name</span>
+        <input name="name" placeholder="Enter your name" required>
+      </label>
+      <label class="field">
+        <span>Email address</span>
+        <input name="email" type="email" placeholder="you@example.com" required>
+      </label>
+      <label class="field">
+        <span>Phone number</span>
+        <input name="phone" type="tel" inputmode="numeric"
+               pattern="[0-9]{10}" title="Enter 10 digits"
+               placeholder="10-digit phone number" required>
+      </label>
+      <button class="primary" type="submit">Add record →</button>
+    </form>
+    <p id="out" role="status" aria-live="polite"></p>
+    <button id="review" type="button" hidden>Yes, different person</button>
+  </main>
+
+  <script>
+    const f = document.getElementById("f");
+    const out = document.getElementById("out");
+    const review = document.getElementById("review");
+    const submit = f.querySelector("button");
+    let pending = null;
+
+    async function send(confirmed) {
+      const body = confirmed && pending
+        ? { ...pending, confirm: true }
+        : { ...Object.fromEntries(new FormData(f)), confirm: false };
+
+      review.hidden = true;
+      submit.disabled = true;
+      out.textContent = "Processing…";
+
+      try {
+        const res = await fetch("/api/records", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.message || "Request failed.");
+        out.textContent = `${d.status.toUpperCase()}: ${d.message}`;
+        if (d.status === "review") {
+          pending = body;
+          review.hidden = false;
+        } else {
+          pending = null;
+        }
+      } catch (err) {
+        out.textContent = err.message || "Server error. Try again.";
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      send(false);
+    });
+    review.addEventListener("click", () => send(true));
+    f.addEventListener("input", () => {
+      pending = null;
+      review.hidden = true;
+      out.textContent = "";
+    });
+
+    const cursor = document.querySelector(".cursor");
+    if (matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
+      document.addEventListener("pointermove", e => {
+        cursor.style.opacity = "1";
+        cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
+        cursor.classList.toggle("active", !!e.target.closest("button, input"));
+      });
+      document.documentElement.addEventListener("pointerleave", () => {
+        cursor.style.opacity = "0";
+      });
+    }
+  </script>
+</body>
+</html>
